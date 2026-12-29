@@ -26,8 +26,6 @@ named `lums-stats-plus-1.0.0` and click **Open.**
 The extension should successfully be loaded.
 
 ## Usage
-Add this extension to your browser.
-
 On LMS, open the grade statistics for the component that you want
 to see the statistics for. Click on the LMS Stats+ extension icon
 from extensions.
