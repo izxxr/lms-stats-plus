@@ -252,12 +252,44 @@ function renderEstimates(result) {
   studentCountValue.textContent = studentCount.toLocaleString();
   studentsSection.append(studentsHeading, studentCountValue);
 
+  const standingSection = document.createElement("section");
+  standingSection.className = "stat-section standing-section";
+  standingSection.setAttribute("aria-labelledby", "standing-heading");
+
+  const standingHeading = document.createElement("h2");
+  standingHeading.id = "standing-heading";
+  standingHeading.textContent = "Your Standing";
+  standingSection.append(standingHeading);
+
+  const standingValue = document.createElement("p");
+  if (Number.isInteger(result.userBinIndex) && result.userBinIndex >= 0 && result.userBinIndex < result.counts.length && studentCount > 0) {
+    const rank = result.counts.slice(result.userBinIndex).reduce((sum, count) => sum + count, 0);
+
+    standingValue.className = "standing-value";
+    const rankText = document.createElement("span");
+    rankText.className = "standing-rank";
+    rankText.textContent = `Top ${rank.toLocaleString()}`;
+
+    const rankTotal = document.createElement("span");
+    rankTotal.className = "standing-total";
+    rankTotal.textContent = `/ ${studentCount.toLocaleString()}`;
+    standingValue.append(rankText, rankTotal);
+  } else {
+    standingValue.className = "standing-unavailable";
+    standingValue.textContent = "Standing unavailable";
+  }
+  standingSection.append(standingValue);
+
+  const peopleGrid = document.createElement("div");
+  peopleGrid.className = "people-grid";
+  peopleGrid.append(studentsSection, standingSection);
+
   const sections = [];
   const firstBinCount = result.counts[0] || 0;
   if (studentCount > 0 && firstBinCount / studentCount >= 0.7) {
     sections.push(createUnreliabilityAdmonition(firstBinCount, studentCount));
   }
-  sections.push(summaryGrid, studentsSection);
+  sections.push(summaryGrid, peopleGrid);
 
   if (result.matchCount > 1) {
     const warning = document.createElement("p");
@@ -324,11 +356,32 @@ function inspectGradeStatistics() {
       return { status: "invalidDistribution", component };
     }
 
+    let userBinIndex = null;
+    const backgroundColors = myChart.data.datasets[0].backgroundColor;
+    if (
+      Array.isArray(backgroundColors) &&
+      backgroundColors.length === 6 &&
+      backgroundColors.every((color) => typeof color === "string" && color.trim())
+    ) {
+      const normalizedColors = backgroundColors.map((color) => color.trim().toLowerCase());
+      const colorCounts = new Map();
+      for (const color of normalizedColors) {
+        colorCounts.set(color, (colorCounts.get(color) || 0) + 1);
+      }
+
+      const singletonColors = [...colorCounts].filter(([, count]) => count === 1);
+      const repeatedColors = [...colorCounts].filter(([, count]) => count === 5);
+      if (singletonColors.length === 1 && repeatedColors.length === 1) {
+        userBinIndex = normalizedColors.indexOf(singletonColors[0][0]);
+      }
+    }
+
     return {
       status: "ok",
       component,
       totalScore,
       counts,
+      userBinIndex,
       matchCount: matchingRows.length,
     };
   } catch {
