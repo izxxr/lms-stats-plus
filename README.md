@@ -1,2 +1,2 @@
 # LMS Stats+
-Simple chrome extension for estimating various statistics on LUMS Sakai LMS.
+Simple Chrome extension for estimating statistics from grade distributions on the LUMS Sakai LMS. Population standard deviation is estimated from grade-band midpoints and scaled to the component's total score.

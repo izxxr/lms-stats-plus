@@ -42,6 +42,23 @@ function estimateMeans(counts) {
   };
 }
 
+function estimatePopulationStandardDeviation(counts) {
+  const studentCount = counts.reduce((total, count) => total + count, 0);
+  if (studentCount <= 0) return null;
+
+  const midpoints = BANDS.map((band) => (band.minimum + band.maximum) / 2);
+  const mean = counts.reduce(
+    (sum, count, index) => sum + count * midpoints[index],
+    0,
+  ) / studentCount;
+  const variance = counts.reduce(
+    (sum, count, index) => sum + count * (midpoints[index] - mean) ** 2,
+    0,
+  ) / studentCount;
+
+  return Math.sqrt(variance);
+}
+
 function formatTotalScore(totalScore) {
   return Number.isInteger(totalScore)
     ? totalScore.toLocaleString()
@@ -100,6 +117,9 @@ function renderEstimates(result) {
 
   const studentCount = result.counts.reduce((sum, count) => sum + count, 0);
   const estimates = estimateMeans(result.counts);
+  const standardDeviation = estimatePopulationStandardDeviation(result.counts);
+  const summaryGrid = document.createElement("div");
+  summaryGrid.className = "summary-grid";
 
   const meanSection = document.createElement("section");
   meanSection.className = "stat-section";
@@ -149,6 +169,58 @@ function renderEstimates(result) {
     meanSection.append(emptyMean);
   }
 
+  summaryGrid.append(meanSection);
+
+  const standardDeviationSection = document.createElement("section");
+  standardDeviationSection.className = "stat-section";
+  standardDeviationSection.setAttribute("aria-labelledby", "standard-deviation-heading");
+
+  const standardDeviationHeading = document.createElement("h2");
+  standardDeviationHeading.id = "standard-deviation-heading";
+  standardDeviationHeading.textContent = "Standard Deviation";
+  standardDeviationSection.append(standardDeviationHeading);
+
+  if (standardDeviation !== null) {
+    const standardDeviationValue = document.createElement("div");
+    standardDeviationValue.className = "mean-value sd-value";
+    standardDeviationValue.tabIndex = 0;
+    standardDeviationValue.setAttribute("role", "group");
+    standardDeviationValue.setAttribute("aria-label", "Estimated weighted population standard deviation");
+    standardDeviationValue.setAttribute("aria-describedby", "standard-deviation-details");
+
+    const weightedStandardDeviation = document.createElement("span");
+    weightedStandardDeviation.className = "mean-score";
+    weightedStandardDeviation.textContent = (standardDeviation * result.totalScore / 100).toFixed(2);
+
+    const scoreUnit = document.createElement("span");
+    scoreUnit.className = "mean-total sd-unit";
+    scoreUnit.textContent = "pts";
+
+    const tooltip = document.createElement("div");
+    tooltip.className = "mean-tooltip sd-tooltip";
+    tooltip.id = "standard-deviation-details";
+    tooltip.setAttribute("role", "tooltip");
+
+    const tooltipHeading = document.createElement("span");
+    tooltipHeading.className = "tooltip-heading";
+    tooltipHeading.textContent = "Percentage SD";
+
+    const percentageDeviation = document.createElement("span");
+    percentageDeviation.className = "sd-percentage";
+    percentageDeviation.textContent = `${standardDeviation.toFixed(2)} percentage points`;
+
+    tooltip.append(tooltipHeading, percentageDeviation);
+    standardDeviationValue.append(weightedStandardDeviation, scoreUnit, tooltip);
+    standardDeviationSection.append(standardDeviationValue);
+  } else {
+    const emptyStandardDeviation = document.createElement("p");
+    emptyStandardDeviation.className = "empty-mean";
+    emptyStandardDeviation.textContent = "Unavailable without graded students.";
+    standardDeviationSection.append(emptyStandardDeviation);
+  }
+
+  summaryGrid.append(standardDeviationSection);
+
   const studentsSection = document.createElement("section");
   studentsSection.className = "stat-section students-section";
   studentsSection.setAttribute("aria-labelledby", "students-heading");
@@ -185,7 +257,7 @@ function renderEstimates(result) {
   if (studentCount > 0 && firstBinCount / studentCount >= 0.7) {
     sections.push(createUnreliabilityAdmonition(firstBinCount, studentCount));
   }
-  sections.push(meanSection, studentsSection);
+  sections.push(summaryGrid, studentsSection);
 
   if (result.matchCount > 1) {
     const warning = document.createElement("p");
