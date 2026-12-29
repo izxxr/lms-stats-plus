@@ -1,4 +1,4 @@
 ![](assets/banner.png)
 
 # LMS Stats+
-A simple extension for estimating statistics from LUMS LMS gradebook.
+Chrome extension for estimating grade statistics from LUMS's LMS.
