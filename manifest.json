@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "LMS Stats+",
+  "version": "1.0.0",
+  "description": "View estimated grade statistics on LUMS LMS",
+  "permissions": ["scripting"],
+  "host_permissions": ["https://lms.lums.edu.pk/*"],
+  "action": {
+    "default_title": "LMS Stats+",
+    "default_popup": "popup/popup.html"
+  }
+}
